@@ -115,6 +115,41 @@ export function ExternalIcon({ size = 14, className }: IconProps) {
   )
 }
 
+export function FolderIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M4 7.5A1.5 1.5 0 0 1 5.5 6H10l1.6 1.8H18.5A1.5 1.5 0 0 1 20 9.3v8.2A1.5 1.5 0 0 1 18.5 19h-13A1.5 1.5 0 0 1 4 17.5v-10Z"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+    </svg>
+  )
+}
+
+export function MenuIcon({ size = 16, className }: IconProps) {
+  return (
+    <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M5 7h14M5 12h14M5 17h14" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function TagIcon({ size = 14, className }: IconProps) {
+  return (
+    <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path
+        d="M4.8 12.4 11.6 5.6A2 2 0 0 1 13 5h5.2A1.8 1.8 0 0 1 20 6.8V12a2 2 0 0 1-.6 1.4l-6.8 6.8a1.8 1.8 0 0 1-2.5 0L4.8 14.9a1.8 1.8 0 0 1 0-2.5Z"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinejoin="round"
+      />
+      <circle cx="16.2" cy="8.8" r="1" fill="currentColor" />
+    </svg>
+  )
+}
+
 export function VerifiedIcon({ kind, size = 16 }: { kind: string; size?: number }) {
   const fill = kind === 'business' ? '#e2b719' : kind === 'government' ? '#829aab' : '#1d9bf0'
   if (kind === 'business') {

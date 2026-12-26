@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { Bookmark } from '../types'
 import {
   cleanPostText,
@@ -21,13 +21,17 @@ import {
 } from './Icons'
 import { MediaBlock } from './MediaBlock'
 import { RichText } from './RichText'
+import { TagPills } from './TagPills'
 
 type PostPreviewProps = {
   bookmark: Bookmark
   onClose?: () => void
+  activeTags?: string[]
+  onTagClick?: (tag: string) => void
+  organize?: ReactNode
 }
 
-export function PostPreview({ bookmark, onClose }: PostPreviewProps) {
+export function PostPreview({ bookmark, onClose, activeTags, onTagClick, organize }: PostPreviewProps) {
   const [copied, setCopied] = useState(false)
   const postUrl = safeHttpUrl(bookmark.url)
   const text = cleanPostText(bookmark.fullText)
@@ -114,6 +118,13 @@ export function PostPreview({ bookmark, onClose }: PostPreviewProps) {
           ))}
         </div>
       ) : null}
+
+      <div className="preview-meta">
+        <span className="theme-tag">{bookmark.folder}</span>
+        <TagPills tags={bookmark.tags || []} activeTags={activeTags} onTagClick={onTagClick} />
+        {bookmark.userNote ? <p className="user-note">{bookmark.userNote}</p> : null}
+        {organize}
+      </div>
 
       <footer className="x-card-foot">
         <div className="x-stats">

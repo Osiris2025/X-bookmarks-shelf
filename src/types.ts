@@ -59,6 +59,11 @@ export type Bookmark = {
   currentReposts: number
   currentBookmarks: number
   quotedPost: QuotedPost | null
+  folder: string
+  folderIndex: number
+  tags: string[]
+  userNote?: string
+  overridden?: boolean
 }
 
 export type BookmarkDataset = {
@@ -67,8 +72,21 @@ export type BookmarkDataset = {
   themes: string[]
   count: number
   bookmarks: Bookmark[]
+  folders: string[]
+  folderCounts: Record<string, number>
+  tagCounts: Record<string, number>
+  classifiedAt: string
+  classifierVersion: string
 }
 
-export type QuickFilter = 'all' | 'media' | 'links' | 'quoted'
+export type BookmarkOverride = {
+  folder?: string
+  tags?: string[]
+  userNote?: string
+}
+
+export type OverrideMap = Record<string, BookmarkOverride>
+
+export type QuickFilter = 'all' | 'media' | 'links' | 'quoted' | 'note'
 export type SortKey = 'recent' | 'newest' | 'liked' | 'bookmarked'
 export type ViewMode = 'list' | 'grid'

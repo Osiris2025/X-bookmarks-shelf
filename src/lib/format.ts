@@ -106,6 +106,10 @@ export function hasLinks(bookmark: Bookmark): boolean {
   return (bookmark.links || []).length > 0
 }
 
+export function hasNote(bookmark: Bookmark): boolean {
+  return Boolean((bookmark.userNote || '').trim())
+}
+
 export function firstThumb(bookmark: Bookmark): string | null {
   for (const item of bookmark.media || []) {
     const src = mediaSrc(item, 'small')
@@ -143,6 +147,9 @@ export function searchHaystack(bookmark: Bookmark): string {
     bookmark.handle,
     `@${bookmark.handle}`,
     bookmark.theme,
+    bookmark.folder || '',
+    (bookmark.tags || []).join(' '),
+    bookmark.userNote || '',
     bookmark.articleTitle || '',
     linkBits,
     bookmark.quotedPost?.text || '',
