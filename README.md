@@ -1,6 +1,6 @@
 # Bookmark Shelf
 
-A private reading list for saved X posts. Search, filter by theme, and hover any row to open a native-style preview card with the real avatar, post text, media, quoted post, and engagement.
+A private reading list for saved X posts. Search, filter by folder or tag, and use the Preview button to open a native-style preview card with the real avatar, post text, media, quoted post, and engagement.
 
 ## Daily data refresh
 

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { Bookmark, BookmarkDataset, BookmarkOverride, OverrideMap, QuickFilter, SortKey, ViewMode } from './types'
 import {
@@ -36,15 +36,9 @@ import { PostPreview } from './components/PostPreview'
 import { TagPills } from './components/TagPills'
 
 const PAGE_SIZE = 40
-const HOVER_DELAY = 120
 const TOP_TAGS = 24
 
 type IndexedBookmark = Bookmark & { haystack: string }
-
-type HoverState = {
-  id: string
-  anchor: HTMLElement
-}
 
 function readStored<T extends string>(key: string, fallback: T, allowed: readonly T[]): T {
   try {
@@ -54,19 +48,6 @@ function readStored<T extends string>(key: string, fallback: T, allowed: readonl
     /* ignore */
   }
   return fallback
-}
-
-function usePrefersTouch() {
-  const [touch, setTouch] = useState(() =>
-    typeof window !== 'undefined' ? window.matchMedia('(hover: none), (pointer: coarse)').matches : false,
-  )
-  useEffect(() => {
-    const media = window.matchMedia('(hover: none), (pointer: coarse)')
-    const onChange = () => setTouch(media.matches)
-    media.addEventListener('change', onChange)
-    return () => media.removeEventListener('change', onChange)
-  }, [])
-  return touch
 }
 
 export default function App() {
@@ -88,15 +69,10 @@ export default function App() {
     }
   })
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
-  const [hover, setHover] = useState<HoverState | null>(null)
   const [modalId, setModalId] = useState<string | null>(null)
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [menuOpen, setMenuOpen] = useState(false)
-  const touch = usePrefersTouch()
-  const openTimer = useRef<number | null>(null)
-  const closeTimer = useRef<number | null>(null)
-  const hoverRef = useRef<HoverState | null>(null)
   const importRef = useRef<HTMLInputElement>(null)
 
   const folders = useMemo(() => (dataset?.folders?.length ? dataset.folders : [...FIXED_FOLDERS]), [dataset])
@@ -240,7 +216,6 @@ export default function App() {
   }
 
   const visible = filtered.slice(0, visibleCount)
-  const hoverBookmark = hover ? byId.get(hover.id) : undefined
   const modalBookmark = modalId ? byId.get(modalId) : undefined
   const total = dataset?.count || indexed.length
 
@@ -261,63 +236,17 @@ export default function App() {
     setSelectedTags((current) => (current.includes(tag) ? current.filter((item) => item !== tag) : [...current, tag]))
   }
 
-  function clearTimers() {
-    if (openTimer.current) window.clearTimeout(openTimer.current)
-    if (closeTimer.current) window.clearTimeout(closeTimer.current)
-    openTimer.current = null
-    closeTimer.current = null
-  }
-
-  function scheduleOpen(id: string, anchor: HTMLElement) {
-    if (touch) return
-    if (closeTimer.current) window.clearTimeout(closeTimer.current)
-    closeTimer.current = null
-    if (hoverRef.current?.id === id) return
-    if (openTimer.current) window.clearTimeout(openTimer.current)
-    openTimer.current = window.setTimeout(() => {
-      const next = { id, anchor }
-      hoverRef.current = next
-      setHover(next)
-    }, HOVER_DELAY)
-  }
-
-  function scheduleClose() {
-    if (openTimer.current) window.clearTimeout(openTimer.current)
-    openTimer.current = null
-    if (closeTimer.current) window.clearTimeout(closeTimer.current)
-    closeTimer.current = window.setTimeout(() => {
-      hoverRef.current = null
-      setHover(null)
-    }, 140)
-  }
-
-  function keepOpen() {
-    if (closeTimer.current) window.clearTimeout(closeTimer.current)
-    closeTimer.current = null
-  }
-
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === 'Escape') {
         setModalId(null)
         setMenuOpen(false)
         setMobileOpen(false)
-        hoverRef.current = null
-        setHover(null)
       }
     }
-    function onScroll(event: Event) {
-      const target = event.target
-      if (target instanceof Element && target.closest('.hover-card, .modal-sheet, .folder-sidebar')) return
-      hoverRef.current = null
-      setHover(null)
-    }
     window.addEventListener('keydown', onKey)
-    window.addEventListener('scroll', onScroll, true)
     return () => {
       window.removeEventListener('keydown', onKey)
-      window.removeEventListener('scroll', onScroll, true)
-      clearTimers()
     }
   }, [])
 
@@ -523,12 +452,7 @@ export default function App() {
               <ol className="bookmark-list">
                 {visible.map((bookmark) => (
                   <li key={bookmark.id}>
-                    <article
-                      className="bookmark-row"
-                      onMouseEnter={(event) => scheduleOpen(bookmark.id, event.currentTarget)}
-                      onMouseLeave={scheduleClose}
-                      onFocus={(event) => scheduleOpen(bookmark.id, event.currentTarget)}
-                    >
+                    <article className="bookmark-row">
                       <Avatar src={bookmark.avatarUrl} name={bookmark.authorName} handle={bookmark.handle} size={40} />
                       <div className="row-main">
                         <div className="row-kicker">
@@ -565,12 +489,7 @@ export default function App() {
             ) : (
               <div className="bookmark-grid">
                 {visible.map((bookmark) => (
-                  <article
-                    key={bookmark.id}
-                    className="grid-card"
-                    onMouseEnter={(event) => scheduleOpen(bookmark.id, event.currentTarget)}
-                    onMouseLeave={scheduleClose}
-                  >
+                  <article key={bookmark.id} className="grid-card">
                     <div className="grid-media">
                       {bookmark.media?.length ? (
                         <MediaBlock media={bookmark.media} size="grid" />
@@ -617,20 +536,6 @@ export default function App() {
         ) : null}
       </div>
 
-      {hover && hoverBookmark && !touch
-        ? createPortal(
-            <HoverCard
-              bookmark={hoverBookmark}
-              anchor={hover.anchor}
-              activeTags={selectedTags}
-              onTagClick={toggleTag}
-              onEnter={keepOpen}
-              onLeave={scheduleClose}
-            />,
-            document.body,
-          )
-        : null}
-
       {modalBookmark
         ? createPortal(
             <div className="modal-backdrop" onClick={() => setModalId(null)}>
@@ -653,77 +558,6 @@ export default function App() {
             document.body,
           )
         : null}
-    </div>
-  )
-}
-
-function vhSafe() {
-  return Math.max(240, window.innerHeight - 20)
-}
-
-function HoverCard({
-  bookmark,
-  anchor,
-  activeTags,
-  onTagClick,
-  onEnter,
-  onLeave,
-}: {
-  bookmark: Bookmark
-  anchor: HTMLElement
-  activeTags: string[]
-  onTagClick: (tag: string) => void
-  onEnter: () => void
-  onLeave: () => void
-}) {
-  const ref = useRef<HTMLDivElement>(null)
-  const [pos, setPos] = useState({ left: 0, top: 0, ready: false })
-
-  useLayoutEffect(() => {
-    const card = ref.current
-    if (!card) return
-
-    function place() {
-      const node = ref.current
-      if (!node) return
-      const rect = anchor.getBoundingClientRect()
-      const pad = 10
-      const width = node.offsetWidth
-      const height = Math.min(node.offsetHeight, vhSafe())
-      const vw = window.innerWidth
-      const vh = window.innerHeight
-      let left = rect.left
-      if (left + width > vw - pad) left = vw - width - pad
-      if (left < pad) left = pad
-
-      const below = rect.bottom + 8
-      const above = rect.top - height - 8
-      let top = below
-      if (below + height > vh - pad && above >= pad) top = above
-      if (top + height > vh - pad) top = vh - height - pad
-      if (top < pad) top = pad
-      setPos({ left, top, ready: true })
-    }
-
-    place()
-    const observer = new ResizeObserver(place)
-    observer.observe(card)
-    window.addEventListener('resize', place)
-    return () => {
-      observer.disconnect()
-      window.removeEventListener('resize', place)
-    }
-  }, [anchor, bookmark.id])
-
-  return (
-    <div
-      ref={ref}
-      className={`hover-card${pos.ready ? ' is-ready' : ''}`}
-      style={{ left: pos.left, top: pos.top }}
-      onMouseEnter={onEnter}
-      onMouseLeave={onLeave}
-    >
-      <PostPreview bookmark={bookmark} activeTags={activeTags} onTagClick={onTagClick} />
     </div>
   )
 }
